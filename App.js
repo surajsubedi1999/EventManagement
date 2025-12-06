@@ -13,7 +13,9 @@ import {
   RefreshControl,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  SafeAreaView,
+  StatusBar
 } from 'react-native';
 import { auth, db } from './firebase';
 
@@ -270,134 +272,218 @@ export default function App() {
   };
 
   // ========== AUTH SCREEN ==========
-  const AuthScreen = () => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [isLogin, setIsLogin] = useState(true);
-    const [authLoading, setAuthLoading] = useState(false);
+const AuthScreen = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isLogin, setIsLogin] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const validateForm = () => {
-      if (!email || !password) {
-        Alert.alert('Error', 'Please fill all fields');
+  const validateForm = () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please fill all fields');
+      return false;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return false;
+    }
+
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters');
+      return false;
+    }
+
+    if (!isLogin) {
+      if (password !== confirmPassword) {
+        Alert.alert('Error', 'Passwords do not match');
         return false;
       }
+    }
 
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        Alert.alert('Error', 'Please enter a valid email address');
-        return false;
+    return true;
+  };
+
+  const handleAuth = async () => {
+    if (!validateForm()) return;
+
+    setAuthLoading(true);
+    try {
+      if (isLogin) {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
       }
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
-      if (password.length < 6) {
-        Alert.alert('Error', 'Password must be at least 6 characters');
-        return false;
-      }
-
-      if (!isLogin) {
-        if (password !== confirmPassword) {
-          Alert.alert('Error', 'Passwords do not match');
-          return false;
-        }
-      }
-
-      return true;
-    };
-
-    const handleAuth = async () => {
-      if (!validateForm()) return;
-
-      setAuthLoading(true);
-      try {
-        if (isLogin) {
-          await signInWithEmailAndPassword(auth, email, password);
-        } else {
-          await createUserWithEmailAndPassword(auth, email, password);
-        }
-      } catch (error) {
-        Alert.alert('Error', error.message);
-      } finally {
-        setAuthLoading(false);
-      }
-    };
-
-    return (
+  return (
+    <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView 
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView contentContainerStyle={styles.authContainer}>
-          <Text style={styles.authTitle}>Event Organizer</Text>
+        <ScrollView 
+          contentContainerStyle={styles.authContainer}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.authHeader}>
+            <Text style={styles.authTitle}>Event Organizer</Text>
+            <Text style={styles.authSubtitle}>
+              {isLogin ? 'Sign in to manage events' : 'Create your account'}
+            </Text>
+          </View>
           
           <View style={styles.authCard}>
-            <Text style={styles.authHeader}>
+            <Text style={styles.authCardTitle}>
               {isLogin ? 'Welcome Back' : 'Create Account'}
             </Text>
             
-            <TextInput
-              style={styles.input}
-              placeholder="Email Address"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              editable={!authLoading}
-            />
-            
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              editable={!authLoading}
-            />
-            
-            {!isLogin && (
+            {/* Email Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>Email Address</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Confirm Password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
+                placeholder="you@example.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
                 editable={!authLoading}
+                importantForAutofill="no"
               />
+            </View>
+            
+            {/* Password Input - FIXED VERSION */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>Password</Text>
+              <View style={styles.passwordWrapper}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  editable={!authLoading}
+                  importantForAutofill="no"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                />
+                <TouchableOpacity 
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.eyeButton}
+                >
+                  <Text style={styles.eyeIcon}>
+                    {showPassword ? '🙈' : '👁️'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {!isLogin && (
+                <Text style={styles.passwordHint}>
+                  Minimum 6 characters
+                </Text>
+              )}
+            </View>
+            
+            {/* Confirm Password Input (only for sign up) */}
+            {!isLogin && (
+              <View style={styles.inputContainer}>
+                <Text style={styles.inputLabel}>Confirm Password</Text>
+                <View style={styles.passwordWrapper}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry={!showConfirmPassword}
+                    editable={!authLoading}
+                    importantForAutofill="no"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    spellCheck={false}
+                  />
+                  <TouchableOpacity 
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={styles.eyeButton}
+                  >
+                    <Text style={styles.eyeIcon}>
+                      {showConfirmPassword ? '🙈' : '👁️'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
             
+            {/* Sign In/Up Button */}
             <TouchableOpacity 
-              style={[styles.button, authLoading && styles.buttonDisabled]}
+              style={[styles.authButton, authLoading && styles.buttonDisabled]}
               onPress={handleAuth}
               disabled={authLoading}
             >
               {authLoading ? (
                 <ActivityIndicator color="white" />
               ) : (
-                <Text style={styles.buttonText}>
+                <Text style={styles.authButtonText}>
                   {isLogin ? 'Sign In' : 'Sign Up'}
                 </Text>
               )}
             </TouchableOpacity>
             
+            {/* Switch between Login and Sign Up */}
             <TouchableOpacity 
               onPress={() => setIsLogin(!isLogin)}
               style={styles.switchButton}
               disabled={authLoading}
             >
               <Text style={styles.switchText}>
-                {isLogin ? 'Need an account? Sign Up' : 'Have an account? Sign In'}
+                {isLogin ? "Don't have an account? " : "Already have an account? "}
+                <Text style={styles.switchHighlight}>
+                  {isLogin ? 'Sign Up' : 'Sign In'}
+                </Text>
               </Text>
             </TouchableOpacity>
           </View>
 
+          {/* Test Credentials */}
           <View style={styles.testCredentials}>
-            <Text style={styles.testTitle}>Test Account:</Text>
-            <Text style={styles.testText}>Email: test@test.com</Text>
-            <Text style={styles.testText}>Password: 123456</Text>
+            <Text style={styles.testTitle}>Test Account</Text>
+            <View style={styles.testRow}>
+              <View style={styles.testColumn}>
+                <Text style={styles.testLabel}>Email:</Text>
+                <Text style={styles.testValue}>test@test.com</Text>
+              </View>
+              <View style={styles.testColumn}>
+                <Text style={styles.testLabel}>Password:</Text>
+                <Text style={styles.testValue}>123456</Text>
+              </View>
+            </View>
+            <TouchableOpacity 
+              style={styles.testButton}
+              onPress={() => {
+                setEmail('test@test.com');
+                setPassword('123456');
+                if (!isLogin) {
+                  setConfirmPassword('123456');
+                }
+              }}
+            >
+              <Text style={styles.testButtonText}>Fill Test Credentials</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    );
-  };
+    </SafeAreaView>
+  );
+};
 
   // ========== EVENT LIST SCREEN ==========
   const EventListScreen = () => {
@@ -464,79 +550,83 @@ export default function App() {
     );
 
     return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Upcoming Events</Text>
-          <View style={styles.headerButtons}>
-            <TouchableOpacity 
-              onPress={() => setScreen('favorites')}
-              style={styles.headerIconButton}
-            >
-              <Text style={styles.headerIcon}>❤️</Text>
-              {favorites.length > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{favorites.length}</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Upcoming Events</Text>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity 
+                onPress={() => setScreen('favorites')}
+                style={styles.headerIconButton}
+              >
+                <View style={styles.favoriteButtonContainer}>
+                  <Text style={styles.headerIcon}>❤️</Text>
+                  {favorites.length > 0 && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{favorites.length}</Text>
+                    </View>
+                  )}
                 </View>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity 
-              onPress={() => setScreen('new')}
-              style={styles.headerIconButton}
-            >
-              <Text style={styles.headerIcon}>➕</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              onPress={handleSignOut}
-              style={styles.headerIconButton}
-            >
-              <Text style={styles.headerIcon}>🚪</Text>
-            </TouchableOpacity>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={() => setScreen('new')}
+                style={styles.headerIconButton}
+              >
+                <Text style={styles.headerIcon}>➕</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={handleSignOut}
+                style={styles.headerIconButton}
+              >
+                <Text style={styles.headerIcon}>🚪</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
 
-        {loading ? (
-          <View style={styles.centerContainer}>
-            <ActivityIndicator size="large" color="#2196F3" />
-            <Text style={styles.loadingText}>Loading events...</Text>
-          </View>
-        ) : (
-          <FlatList
-            data={events}
-            renderItem={renderEventItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContainer}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={async () => {
-                  setRefreshing(true);
-                  await loadEvents();
-                  setRefreshing(false);
-                }}
-                colors={['#2196F3']}
-              />
-            }
-            ListEmptyComponent={
-              <View style={styles.centerContainer}>
-                <Text style={styles.emptyText}>No events available</Text>
-                <TouchableOpacity
-                  style={styles.primaryButton}
-                  onPress={() => setScreen('new')}
-                >
-                  <Text style={styles.primaryButtonText}>Create First Event</Text>
-                </TouchableOpacity>
-              </View>
-            }
-            ListHeaderComponent={
-              <View style={styles.statsContainer}>
-                <Text style={styles.statsText}>
-                  {events.length} events • {favorites.length} favorites
-                </Text>
-              </View>
-            }
-          />
-        )}
-      </View>
+          {loading ? (
+            <View style={styles.centerContainer}>
+              <ActivityIndicator size="large" color="#2196F3" />
+              <Text style={styles.loadingText}>Loading events...</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={events}
+              renderItem={renderEventItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.listContainer}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={async () => {
+                    setRefreshing(true);
+                    await loadEvents();
+                    setRefreshing(false);
+                  }}
+                  colors={['#2196F3']}
+                />
+              }
+              ListEmptyComponent={
+                <View style={styles.centerContainer}>
+                  <Text style={styles.emptyText}>No events available</Text>
+                  <TouchableOpacity
+                    style={styles.primaryButton}
+                    onPress={() => setScreen('new')}
+                  >
+                    <Text style={styles.primaryButtonText}>Create First Event</Text>
+                  </TouchableOpacity>
+                </View>
+              }
+              ListHeaderComponent={
+                <View style={styles.statsContainer}>
+                  <Text style={styles.statsText}>
+                    {events.length} events • {favorites.length} favorites
+                  </Text>
+                </View>
+              }
+            />
+          )}
+        </View>
+      </SafeAreaView>
     );
   };
 
@@ -591,6 +681,30 @@ export default function App() {
 
     if (!event || detailLoading) {
       return (
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.container}>
+            <View style={styles.header}>
+              <TouchableOpacity 
+                onPress={() => setScreen('events')}
+                style={styles.backButton}
+              >
+                <Text style={styles.backButtonText}>← Back</Text>
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Event Details</Text>
+              <View style={styles.headerPlaceholder} />
+            </View>
+            <View style={styles.centerContainer}>
+              <ActivityIndicator size="large" color="#2196F3" />
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    const isOwner = event.createdBy === user?.uid;
+
+    return (
+      <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
           <View style={styles.header}>
             <TouchableOpacity 
@@ -602,130 +716,110 @@ export default function App() {
             <Text style={styles.headerTitle}>Event Details</Text>
             <View style={styles.headerPlaceholder} />
           </View>
-          <View style={styles.centerContainer}>
-            <ActivityIndicator size="large" color="#2196F3" />
-          </View>
-        </View>
-      );
-    }
 
-    const isOwner = event.createdBy === user?.uid;
-
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            onPress={() => setScreen('events')}
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Event Details</Text>
-          <View style={styles.headerPlaceholder} />
-        </View>
-
-        <ScrollView style={styles.detailContainer}>
-          <Image 
-            source={{ uri: event.imageUrl || 'https://via.placeholder.com/400x200' }} 
-            style={styles.detailImage}
-          />
-          
-          <View style={styles.detailContent}>
-            <View style={styles.detailHeader}>
-              <Text style={styles.detailTitle}>{event.title}</Text>
-              <TouchableOpacity 
-                onPress={() => toggleFavorite(event.id)}
-                style={styles.favoriteButton}
-              >
-                <Text style={styles.detailFavoriteIcon}>
-                  {isFavorite(event.id) ? '❤️' : '🤍'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+          <ScrollView style={styles.detailContainer} showsVerticalScrollIndicator={false}>
+            <Image 
+              source={{ uri: event.imageUrl || 'https://via.placeholder.com/400x200' }} 
+              style={styles.detailImage}
+            />
             
-            <Text style={styles.detailCategory}>{event.category}</Text>
-            
-            <Text style={styles.detailDescription}>{event.description}</Text>
-            
-            <View style={styles.detailInfoContainer}>
-              <View style={styles.detailInfoRow}>
-                <View style={styles.detailInfoIcon}>
-                  <Text>📅</Text>
-                </View>
-                <View style={styles.detailInfoContent}>
-                  <Text style={styles.detailInfoLabel}>Date & Time</Text>
-                  <Text style={styles.detailInfoValue}>{event.date} at {event.time}</Text>
-                </View>
-              </View>
-              
-              <View style={styles.detailInfoRow}>
-                <View style={styles.detailInfoIcon}>
-                  <Text>📍</Text>
-                </View>
-                <View style={styles.detailInfoContent}>
-                  <Text style={styles.detailInfoLabel}>Location</Text>
-                  <Text style={styles.detailInfoValue}>{event.location}</Text>
-                </View>
-              </View>
-              
-              <View style={styles.detailInfoRow}>
-                <View style={styles.detailInfoIcon}>
-                  <Text>👤</Text>
-                </View>
-                <View style={styles.detailInfoContent}>
-                  <Text style={styles.detailInfoLabel}>Organizer</Text>
-                  <Text style={styles.detailInfoValue}>{event.organizerName}</Text>
-                </View>
-              </View>
-              
-              <View style={styles.detailInfoRow}>
-                <View style={styles.detailInfoIcon}>
-                  <Text>💰</Text>
-                </View>
-                <View style={styles.detailInfoContent}>
-                  <Text style={styles.detailInfoLabel}>Price</Text>
-                  <Text style={[
-                    styles.detailInfoValue,
-                    event.price === 0 && styles.freePrice
-                  ]}>
-                    {event.price === 0 ? 'FREE ENTRY' : `$${event.price}`}
+            <View style={styles.detailContent}>
+              <View style={styles.detailHeader}>
+                <Text style={styles.detailTitle}>{event.title}</Text>
+                <TouchableOpacity 
+                  onPress={() => toggleFavorite(event.id)}
+                  style={styles.favoriteButton}
+                >
+                  <Text style={styles.detailFavoriteIcon}>
+                    {isFavorite(event.id) ? '❤️' : '🤍'}
                   </Text>
+                </TouchableOpacity>
+              </View>
+              
+              <Text style={styles.detailCategory}>{event.category}</Text>
+              
+              <Text style={styles.detailDescription}>{event.description}</Text>
+              
+              <View style={styles.detailInfoContainer}>
+                <View style={styles.detailInfoRow}>
+                  <View style={styles.detailInfoIcon}>
+                    <Text>📅</Text>
+                  </View>
+                  <View style={styles.detailInfoContent}>
+                    <Text style={styles.detailInfoLabel}>Date & Time</Text>
+                    <Text style={styles.detailInfoValue}>{event.date} at {event.time}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.detailInfoRow}>
+                  <View style={styles.detailInfoIcon}>
+                    <Text>📍</Text>
+                  </View>
+                  <View style={styles.detailInfoContent}>
+                    <Text style={styles.detailInfoLabel}>Location</Text>
+                    <Text style={styles.detailInfoValue}>{event.location}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.detailInfoRow}>
+                  <View style={styles.detailInfoIcon}>
+                    <Text>👤</Text>
+                  </View>
+                  <View style={styles.detailInfoContent}>
+                    <Text style={styles.detailInfoLabel}>Organizer</Text>
+                    <Text style={styles.detailInfoValue}>{event.organizerName}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.detailInfoRow}>
+                  <View style={styles.detailInfoIcon}>
+                    <Text>💰</Text>
+                  </View>
+                  <View style={styles.detailInfoContent}>
+                    <Text style={styles.detailInfoLabel}>Price</Text>
+                    <Text style={[
+                      styles.detailInfoValue,
+                      event.price === 0 && styles.freePrice
+                    ]}>
+                      {event.price === 0 ? 'FREE ENTRY' : `$${event.price}`}
+                    </Text>
+                  </View>
+                </View>
+                
+                <View style={styles.detailInfoRow}>
+                  <View style={styles.detailInfoIcon}>
+                    <Text>👥</Text>
+                  </View>
+                  <View style={styles.detailInfoContent}>
+                    <Text style={styles.detailInfoLabel}>Capacity</Text>
+                    <Text style={styles.detailInfoValue}>{event.capacity} attendees</Text>
+                  </View>
                 </View>
               </View>
               
-              <View style={styles.detailInfoRow}>
-                <View style={styles.detailInfoIcon}>
-                  <Text>👥</Text>
+              {isOwner && (
+                <View style={styles.ownerActions}>
+                  <TouchableOpacity 
+                    style={[styles.actionButton, styles.editButton]}
+                    onPress={() => {
+                      setSelectedEvent(event);
+                      setScreen('new');
+                    }}
+                  >
+                    <Text style={styles.actionButtonText}>Edit Event</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity 
+                    style={[styles.actionButton, styles.deleteButton]}
+                    onPress={handleDelete}
+                  >
+                    <Text style={styles.actionButtonText}>Delete Event</Text>
+                  </TouchableOpacity>
                 </View>
-                <View style={styles.detailInfoContent}>
-                  <Text style={styles.detailInfoLabel}>Capacity</Text>
-                  <Text style={styles.detailInfoValue}>{event.capacity} attendees</Text>
-                </View>
-              </View>
+              )}
             </View>
-            
-            {isOwner && (
-              <View style={styles.ownerActions}>
-                <TouchableOpacity 
-                  style={[styles.actionButton, styles.editButton]}
-                  onPress={() => {
-                    setSelectedEvent(event);
-                    setScreen('new');
-                  }}
-                >
-                  <Text style={styles.actionButtonText}>Edit Event</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={[styles.actionButton, styles.deleteButton]}
-                  onPress={handleDelete}
-                >
-                  <Text style={styles.actionButtonText}>Delete Event</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        </ScrollView>
-      </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
     );
   };
 
@@ -843,186 +937,188 @@ export default function App() {
     };
 
     return (
-      <KeyboardAvoidingView 
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={styles.header}>
-          <TouchableOpacity 
-            onPress={handleCancel}
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>← Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>
-            {selectedEvent ? 'Edit Event' : 'Create Event'}
-          </Text>
-          <View style={styles.headerPlaceholder} />
-        </View>
-
-        <ScrollView style={styles.formContainer} showsVerticalScrollIndicator={false}>
-          <View style={styles.form}>
-            <Text style={styles.formLabel}>Event Title *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter event title"
-              value={title}
-              onChangeText={setTitle}
-              editable={!submitting}
-            />
-
-            <Text style={styles.formLabel}>Description *</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder="Enter event description"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              numberOfLines={4}
-              editable={!submitting}
-            />
-
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <Text style={styles.formLabel}>Date *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="YYYY-MM-DD"
-                  value={date}
-                  onChangeText={setDate}
-                  editable={!submitting}
-                />
-              </View>
-              <View style={[styles.column, { marginLeft: 10 }]}>
-                <Text style={styles.formLabel}>Time *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="HH:MM"
-                  value={time}
-                  onChangeText={setTime}
-                  editable={!submitting}
-                />
-              </View>
-            </View>
-
-            <Text style={styles.formLabel}>Location *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter event location"
-              value={location}
-              onChangeText={setLocation}
-              editable={!submitting}
-            />
-
-            <Text style={styles.formLabel}>Category *</Text>
-            <TouchableOpacity 
-              style={styles.input}
-              onPress={() => setShowCategoryModal(true)}
-              disabled={submitting}
-            >
-              <Text style={category ? {} : { color: '#999' }}>
-                {category || 'Select Category'}
-              </Text>
-            </TouchableOpacity>
-
-            <View style={styles.row}>
-              <View style={styles.column}>
-                <Text style={styles.formLabel}>Price ($) *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="0"
-                  value={price}
-                  onChangeText={setPrice}
-                  keyboardType="decimal-pad"
-                  editable={!submitting}
-                />
-              </View>
-              <View style={[styles.column, { marginLeft: 10 }]}>
-                <Text style={styles.formLabel}>Capacity *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="100"
-                  value={capacity}
-                  onChangeText={setCapacity}
-                  keyboardType="number-pad"
-                  editable={!submitting}
-                />
-              </View>
-            </View>
-
-            <Text style={styles.formLabel}>Image URL (Optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="https://example.com/image.jpg"
-              value={imageUrl}
-              onChangeText={setImageUrl}
-              editable={!submitting}
-            />
-
-            <TouchableOpacity 
-              style={[styles.primaryButton, submitting && styles.buttonDisabled]}
-              onPress={handleSubmit}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text style={styles.primaryButtonText}>
-                  {selectedEvent ? 'Update Event' : 'Create Event'}
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.secondaryButton}
-              onPress={handleCancel}
-              disabled={submitting}
-            >
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-
-        <Modal
-          visible={showCategoryModal}
-          transparent
-          animationType="slide"
+      <SafeAreaView style={styles.safeArea}>
+        <KeyboardAvoidingView 
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContainer}>
-              <Text style={styles.modalTitle}>Select Category</Text>
-              <ScrollView>
-                {categories.map((cat) => (
-                  <TouchableOpacity
-                    key={cat}
-                    style={[
-                      styles.modalOption,
-                      category === cat && styles.modalOptionSelected
-                    ]}
-                    onPress={() => {
-                      setCategory(cat);
-                      setShowCategoryModal(false);
-                    }}
-                  >
-                    <Text style={[
-                      styles.modalOptionText,
-                      category === cat && styles.modalOptionTextSelected
-                    ]}>
-                      {cat}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-              <TouchableOpacity
-                style={styles.modalClose}
-                onPress={() => setShowCategoryModal(false)}
+          <View style={styles.header}>
+            <TouchableOpacity 
+              onPress={handleCancel}
+              style={styles.backButton}
+            >
+              <Text style={styles.backButtonText}>← Cancel</Text>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>
+              {selectedEvent ? 'Edit Event' : 'Create Event'}
+            </Text>
+            <View style={styles.headerPlaceholder} />
+          </View>
+
+          <ScrollView style={styles.formContainer} showsVerticalScrollIndicator={false}>
+            <View style={styles.form}>
+              <Text style={styles.formLabel}>Event Title *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter event title"
+                value={title}
+                onChangeText={setTitle}
+                editable={!submitting}
+              />
+
+              <Text style={styles.formLabel}>Description *</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Enter event description"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={4}
+                editable={!submitting}
+              />
+
+              <View style={styles.row}>
+                <View style={styles.column}>
+                  <Text style={styles.formLabel}>Date *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="YYYY-MM-DD"
+                    value={date}
+                    onChangeText={setDate}
+                    editable={!submitting}
+                  />
+                </View>
+                <View style={[styles.column, { marginLeft: 10 }]}>
+                  <Text style={styles.formLabel}>Time *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="HH:MM"
+                    value={time}
+                    onChangeText={setTime}
+                    editable={!submitting}
+                  />
+                </View>
+              </View>
+
+              <Text style={styles.formLabel}>Location *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter event location"
+                value={location}
+                onChangeText={setLocation}
+                editable={!submitting}
+              />
+
+              <Text style={styles.formLabel}>Category *</Text>
+              <TouchableOpacity 
+                style={styles.input}
+                onPress={() => setShowCategoryModal(true)}
+                disabled={submitting}
               >
-                <Text style={styles.modalCloseText}>Close</Text>
+                <Text style={category ? {} : { color: '#999' }}>
+                  {category || 'Select Category'}
+                </Text>
+              </TouchableOpacity>
+
+              <View style={styles.row}>
+                <View style={styles.column}>
+                  <Text style={styles.formLabel}>Price ($) *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="0"
+                    value={price}
+                    onChangeText={setPrice}
+                    keyboardType="decimal-pad"
+                    editable={!submitting}
+                  />
+                </View>
+                <View style={[styles.column, { marginLeft: 10 }]}>
+                  <Text style={styles.formLabel}>Capacity *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="100"
+                    value={capacity}
+                    onChangeText={setCapacity}
+                    keyboardType="number-pad"
+                    editable={!submitting}
+                  />
+                </View>
+              </View>
+
+              <Text style={styles.formLabel}>Image URL (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="https://example.com/image.jpg"
+                value={imageUrl}
+                onChangeText={setImageUrl}
+                editable={!submitting}
+              />
+
+              <TouchableOpacity 
+                style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+                onPress={handleSubmit}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>
+                    {selectedEvent ? 'Update Event' : 'Create Event'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.secondaryButton}
+                onPress={handleCancel}
+                disabled={submitting}
+              >
+                <Text style={styles.secondaryButtonText}>Cancel</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </Modal>
-      </KeyboardAvoidingView>
+          </ScrollView>
+
+          <Modal
+            visible={showCategoryModal}
+            transparent
+            animationType="slide"
+          >
+            <SafeAreaView style={styles.modalOverlay}>
+              <View style={styles.modalContainer}>
+                <Text style={styles.modalTitle}>Select Category</Text>
+                <ScrollView>
+                  {categories.map((cat) => (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[
+                        styles.modalOption,
+                        category === cat && styles.modalOptionSelected
+                      ]}
+                      onPress={() => {
+                        setCategory(cat);
+                        setShowCategoryModal(false);
+                      }}
+                    >
+                      <Text style={[
+                        styles.modalOptionText,
+                        category === cat && styles.modalOptionTextSelected
+                      ]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+                <TouchableOpacity
+                  style={styles.modalClose}
+                  onPress={() => setShowCategoryModal(false)}
+                >
+                  <Text style={styles.modalCloseText}>Close</Text>
+                </TouchableOpacity>
+              </View>
+            </SafeAreaView>
+          </Modal>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
     );
   };
 
@@ -1116,59 +1212,61 @@ export default function App() {
     );
 
     return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            onPress={() => setScreen('events')}
-            style={styles.backButton}
-          >
-            <Text style={styles.backButtonText}>← Back</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Favorites</Text>
-          <TouchableOpacity 
-            onPress={handleClearAll}
-            style={styles.clearAllButton}
-            disabled={favoriteEvents.length === 0}
-          >
-            <Text style={[
-              styles.clearAllText,
-              favoriteEvents.length === 0 && styles.clearAllDisabled
-            ]}>
-              Clear All
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {favoriteEvents.length === 0 ? (
-          <View style={styles.centerContainer}>
-            <Text style={styles.emptyEmoji}>❤️</Text>
-            <Text style={styles.emptyText}>No favorites yet</Text>
-            <Text style={styles.emptySubtext}>
-              Tap the heart icon on events to add them here
-            </Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <View style={styles.header}>
             <TouchableOpacity 
-              style={styles.primaryButton}
               onPress={() => setScreen('events')}
+              style={styles.backButton}
             >
-              <Text style={styles.primaryButtonText}>Browse Events</Text>
+              <Text style={styles.backButtonText}>← Back</Text>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>My Favorites</Text>
+            <TouchableOpacity 
+              onPress={handleClearAll}
+              style={styles.clearAllButton}
+              disabled={favoriteEvents.length === 0}
+            >
+              <Text style={[
+                styles.clearAllText,
+                favoriteEvents.length === 0 && styles.clearAllDisabled
+              ]}>
+                Clear All
+              </Text>
             </TouchableOpacity>
           </View>
-        ) : (
-          <FlatList
-            data={favoriteEvents}
-            renderItem={renderFavoriteItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContainer}
-            ListHeaderComponent={
-              <View style={styles.statsContainer}>
-                <Text style={styles.statsText}>
-                  {favoriteEvents.length} favorite events
-                </Text>
-              </View>
-            }
-          />
-        )}
-      </View>
+
+          {favoriteEvents.length === 0 ? (
+            <View style={styles.centerContainer}>
+              <Text style={styles.emptyEmoji}>❤️</Text>
+              <Text style={styles.emptyText}>No favorites yet</Text>
+              <Text style={styles.emptySubtext}>
+                Tap the heart icon on events to add them here
+              </Text>
+              <TouchableOpacity 
+                style={styles.primaryButton}
+                onPress={() => setScreen('events')}
+              >
+                <Text style={styles.primaryButtonText}>Browse Events</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <FlatList
+              data={favoriteEvents}
+              renderItem={renderFavoriteItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.listContainer}
+              ListHeaderComponent={
+                <View style={styles.statsContainer}>
+                  <Text style={styles.statsText}>
+                    {favoriteEvents.length} favorite events
+                  </Text>
+                </View>
+              }
+            />
+          )}
+        </View>
+      </SafeAreaView>
     );
   };
 
@@ -1184,11 +1282,181 @@ export default function App() {
 
 // ========== STYLES ==========
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
   },
-  // Header Styles
+  
+    // Add these to your existing styles or replace the auth-related styles:
+
+// Auth Styles
+authContainer: {
+  flexGrow: 1,
+  justifyContent: 'center',
+  padding: 24,
+  backgroundColor: '#f8f9fa',
+},
+authHeader: {
+  alignItems: 'center',
+  marginBottom: 40,
+},
+authTitle: {
+  fontSize: 36,
+  fontWeight: '800',
+  color: '#2c3e50',
+  marginBottom: 8,
+},
+authSubtitle: {
+  fontSize: 16,
+  color: '#7f8c8d',
+  textAlign: 'center',
+},
+authCard: {
+  backgroundColor: 'white',
+  borderRadius: 16,
+  padding: 24,
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.1,
+  shadowRadius: 8,
+  elevation: 4,
+  marginBottom: 24,
+},
+authCardTitle: {
+  fontSize: 24,
+  fontWeight: '700',
+  textAlign: 'center',
+  marginBottom: 24,
+  color: '#2c3e50',
+},
+inputContainer: {
+  marginBottom: 20,
+},
+inputLabel: {
+  fontSize: 14,
+  fontWeight: '600',
+  color: '#555',
+  marginBottom: 8,
+},
+input: {
+  backgroundColor: 'white',
+  borderWidth: 1,
+  borderColor: '#ddd',
+  borderRadius: 12,
+  padding: 16,
+  fontSize: 16,
+  color: '#333',
+  height: 50,
+},
+passwordWrapper: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  borderWidth: 1,
+  borderColor: '#ddd',
+  borderRadius: 12,
+  backgroundColor: 'white',
+  height: 50,
+},
+passwordInput: {
+  flex: 1,
+  padding: 16,
+  fontSize: 16,
+  color: '#333',
+  height: 48,
+},
+eyeButton: {
+  paddingHorizontal: 16,
+  height: 50,
+  justifyContent: 'center',
+},
+eyeIcon: {
+  fontSize: 20,
+},
+passwordHint: {
+  fontSize: 12,
+  color: '#7f8c8d',
+  marginTop: 4,
+  marginLeft: 4,
+},
+authButton: {
+  backgroundColor: '#3498db',
+  borderRadius: 12,
+  padding: 16,
+  alignItems: 'center',
+  marginTop: 20,
+  height: 50,
+  justifyContent: 'center',
+},
+authButtonText: {
+  color: 'white',
+  fontSize: 16,
+  fontWeight: '700',
+},
+buttonDisabled: {
+  backgroundColor: '#bdc3c7',
+},
+switchButton: {
+  marginTop: 20,
+  alignItems: 'center',
+  paddingVertical: 10,
+},
+switchText: {
+  color: '#666',
+  fontSize: 16,
+  textAlign: 'center',
+},
+switchHighlight: {
+  color: '#3498db',
+  fontWeight: '600',
+},
+testCredentials: {
+  backgroundColor: 'rgba(52, 152, 219, 0.1)',
+  borderRadius: 12,
+  padding: 16,
+  marginTop: 20,
+},
+testTitle: {
+  fontSize: 14,
+  fontWeight: '700',
+  color: '#3498db',
+  marginBottom: 12,
+  textAlign: 'center',
+},
+testRow: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  marginBottom: 12,
+},
+testColumn: {
+  flex: 1,
+},
+testLabel: {
+  fontSize: 12,
+  color: '#3498db',
+  marginBottom: 4,
+},
+testValue: {
+  fontSize: 14,
+  color: '#3498db',
+  fontWeight: '600',
+},
+testButton: {
+  backgroundColor: 'rgba(52, 152, 219, 0.2)',
+  borderRadius: 8,
+  padding: 12,
+  alignItems: 'center',
+},
+testButtonText: {
+  color: '#3498db',
+  fontSize: 14,
+  fontWeight: '600',
+},
+  // ===== HEADER STYLES =====
   header: {
     backgroundColor: 'white',
     flexDirection: 'row',
@@ -1203,8 +1471,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 3,
-    height: 60,
-    zIndex: 1000,
+    minHeight: 60,
   },
   headerTitle: {
     fontSize: 18,
@@ -1212,6 +1479,7 @@ const styles = StyleSheet.create({
     color: '#2c3e50',
     textAlign: 'center',
     flex: 1,
+    marginHorizontal: 10,
   },
   headerButtons: {
     flexDirection: 'row',
@@ -1219,14 +1487,21 @@ const styles = StyleSheet.create({
   },
   headerIconButton: {
     padding: 8,
-    marginLeft: 8,
+    marginLeft: 4,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerIcon: {
     fontSize: 22,
   },
   backButton: {
     padding: 8,
-    minWidth: 60,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
   backButtonText: {
     fontSize: 16,
@@ -1234,12 +1509,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   headerPlaceholder: {
-    width: 60,
+    width: 44,
   },
   badge: {
     position: 'absolute',
-    top: 0,
-    right: 0,
+    top: 2,
+    right: 2,
     backgroundColor: '#e74c3c',
     borderRadius: 10,
     width: 18,
@@ -1252,110 +1527,11 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
-  
-  // Auth Screen Styles
-  authContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#f8f9fa',
-  },
-  authTitle: {
-    fontSize: 36,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 40,
-    color: '#2c3e50',
-  },
-  authCard: {
-    backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    marginBottom: 24,
-  },
-  authHeader: {
-    fontSize: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 24,
-    color: '#2c3e50',
+  favoriteButtonContainer: {
+    position: 'relative',
   },
   
-  // Input Styles
-  input: {
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    marginBottom: 16,
-    color: '#333',
-  },
-  textArea: {
-    minHeight: 120,
-    textAlignVertical: 'top',
-  },
-  formLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#555',
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  
-  // Button Styles
-  button: {
-    backgroundColor: '#3498db',
-    borderRadius: 12,
-    padding: 18,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    backgroundColor: '#bdc3c7',
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  primaryButton: {
-    backgroundColor: '#3498db',
-    borderRadius: 12,
-    padding: 18,
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 12,
-  },
-  primaryButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  secondaryButton: {
-    borderRadius: 12,
-    padding: 18,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    marginBottom: 24,
-  },
-  secondaryButtonText: {
-    color: '#666',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  favoriteButton: {
-    padding: 4,
-  },
-  
-  // Event Card Styles
+  // ===== EVENT CARD STYLES =====
   listContainer: {
     padding: 16,
   },
@@ -1409,6 +1585,13 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
+  favoriteButton: {
+    padding: 4,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   favoriteIcon: {
     fontSize: 22,
   },
@@ -1461,7 +1644,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   
-  // Detail Screen Styles
+  // ===== DETAIL SCREEN STYLES =====
   detailContainer: {
     flex: 1,
   },
@@ -1546,6 +1729,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     marginHorizontal: 6,
+    minHeight: 44,
   },
   editButton: {
     backgroundColor: '#3498db',
@@ -1559,12 +1743,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   
-  // Form Styles
+  // ===== FORM STYLES =====
   formContainer: {
     flex: 1,
   },
   form: {
     padding: 20,
+  },
+  formLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#555',
+    marginBottom: 8,
+    marginTop: 8,
   },
   row: {
     flexDirection: 'row',
@@ -1573,8 +1764,38 @@ const styles = StyleSheet.create({
   column: {
     flex: 1,
   },
+  textArea: {
+    minHeight: 120,
+    textAlignVertical: 'top',
+  },
+  primaryButton: {
+    backgroundColor: '#3498db',
+    borderRadius: 12,
+    padding: 18,
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 12,
+  },
+  primaryButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    borderRadius: 12,
+    padding: 18,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    marginBottom: 24,
+  },
+  secondaryButtonText: {
+    color: '#666',
+    fontSize: 16,
+    fontWeight: '600',
+  },
   
-  // Modal Styles
+  // ===== MODAL STYLES =====
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -1585,6 +1806,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '70%',
+    paddingBottom: Platform.OS === 'ios' ? 20 : 0,
   },
   modalTitle: {
     fontSize: 20,
@@ -1598,6 +1820,8 @@ const styles = StyleSheet.create({
     padding: 18,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   modalOptionSelected: {
     backgroundColor: '#f8f9fa',
@@ -1615,6 +1839,8 @@ const styles = StyleSheet.create({
     padding: 18,
     borderTopWidth: 1,
     borderTopColor: '#eee',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   modalCloseText: {
     fontSize: 18,
@@ -1623,10 +1849,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   
-  // Favorites Screen
+  // ===== FAVORITES SCREEN =====
   clearAllButton: {
     padding: 8,
-    minWidth: 60,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'flex-end',
   },
   clearAllText: {
@@ -1642,9 +1870,9 @@ const styles = StyleSheet.create({
     top: 12,
     right: 12,
     backgroundColor: 'rgba(231, 76, 60, 0.9)',
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1653,7 +1881,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   
-  // Utility Styles
+  // ===== UTILITY STYLES =====
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1693,54 +1921,6 @@ const styles = StyleSheet.create({
   statsText: {
     fontSize: 14,
     color: '#7f8c8d',
-    fontWeight: '600',
-  },
-  
-  // Test Credentials
-  testCredentials: {
-    backgroundColor: 'rgba(52, 152, 219, 0.1)',
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 20,
-  },
-  testTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#3498db',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  testText: {
-    fontSize: 14,
-    color: '#3498db',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  
-  // Switch Button
-  switchButton: {
-    marginTop: 20,
-    alignItems: 'center',
-  },
-  switchText: {
-    color: '#3498db',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  
-  // Refresh button
-  refreshButton: {
-    backgroundColor: '#f8f9fa',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#3498db',
-    marginTop: 8,
-  },
-  refreshButtonText: {
-    color: '#3498db',
-    fontSize: 14,
     fontWeight: '600',
   },
 });

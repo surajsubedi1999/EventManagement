@@ -347,7 +347,7 @@ const AuthScreen = () => {
               {isLogin ? 'Welcome Back' : 'Create Account'}
             </Text>
             
-            {/* Email Input */}
+            {/* Email Input - SIMPLE */}
             <View style={styles.inputContainer}>
               <Text style={styles.inputLabel}>Email Address</Text>
               <TextInput
@@ -358,65 +358,55 @@ const AuthScreen = () => {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 editable={!authLoading}
-                importantForAutofill="no"
               />
             </View>
             
-            {/* Password Input - FIXED VERSION */}
+            {/* Password Input - Use SAME as login */}
             <View style={styles.inputContainer}>
               <Text style={styles.inputLabel}>Password</Text>
-              <View style={styles.passwordWrapper}>
+              <View style={styles.passwordContainer}>
                 <TextInput
                   style={styles.passwordInput}
-                  placeholder="Enter your password"
+                  placeholder="Enter password"
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
                   editable={!authLoading}
-                  importantForAutofill="no"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  spellCheck={false}
                 />
                 <TouchableOpacity 
                   onPress={() => setShowPassword(!showPassword)}
                   style={styles.eyeButton}
                 >
                   <Text style={styles.eyeIcon}>
-                    {showPassword ? '🙈' : '👁️'}
+                    {showPassword ? 'Hide' : 'Show'}
                   </Text>
                 </TouchableOpacity>
               </View>
-              {!isLogin && (
-                <Text style={styles.passwordHint}>
-                  Minimum 6 characters
-                </Text>
-              )}
             </View>
             
-            {/* Confirm Password Input (only for sign up) */}
+            {/* Confirm Password - Use SAME as password field */}
             {!isLogin && (
               <View style={styles.inputContainer}>
                 <Text style={styles.inputLabel}>Confirm Password</Text>
-                <View style={styles.passwordWrapper}>
+                <View style={styles.passwordContainer}>
                   <TextInput
                     style={styles.passwordInput}
-                    placeholder="Confirm your password"
+                    placeholder="Confirm password"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     secureTextEntry={!showConfirmPassword}
                     editable={!authLoading}
-                    importantForAutofill="no"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    spellCheck={false}
                   />
                   <TouchableOpacity 
                     onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                     style={styles.eyeButton}
                   >
                     <Text style={styles.eyeIcon}>
-                      {showConfirmPassword ? '🙈' : '👁️'}
+                      {showConfirmPassword ? 'Hide' : 'Show'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1292,13 +1282,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8f9fa',
   },
   
-    // Add these to your existing styles or replace the auth-related styles:
+  // Add to your existing styles or replace auth styles:
 
 // Auth Styles
 authContainer: {
   flexGrow: 1,
   justifyContent: 'center',
-  padding: 24,
+  padding: 20,
   backgroundColor: '#f8f9fa',
 },
 authHeader: {
@@ -1306,8 +1296,8 @@ authHeader: {
   marginBottom: 40,
 },
 authTitle: {
-  fontSize: 36,
-  fontWeight: '800',
+  fontSize: 32,
+  fontWeight: 'bold',
   color: '#2c3e50',
   marginBottom: 8,
 },
@@ -1318,96 +1308,83 @@ authSubtitle: {
 },
 authCard: {
   backgroundColor: 'white',
-  borderRadius: 16,
-  padding: 24,
+  borderRadius: 10,
+  padding: 20,
+  marginBottom: 20,
   shadowColor: '#000',
-  shadowOffset: { width: 0, height: 4 },
+  shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.1,
-  shadowRadius: 8,
-  elevation: 4,
-  marginBottom: 24,
+  shadowRadius: 4,
+  elevation: 3,
 },
 authCardTitle: {
-  fontSize: 24,
-  fontWeight: '700',
+  fontSize: 22,
+  fontWeight: 'bold',
   textAlign: 'center',
-  marginBottom: 24,
+  marginBottom: 20,
   color: '#2c3e50',
 },
 inputContainer: {
-  marginBottom: 20,
+  marginBottom: 15,
 },
 inputLabel: {
   fontSize: 14,
   fontWeight: '600',
   color: '#555',
-  marginBottom: 8,
+  marginBottom: 5,
 },
 input: {
   backgroundColor: 'white',
   borderWidth: 1,
   borderColor: '#ddd',
-  borderRadius: 12,
-  padding: 16,
+  borderRadius: 8,
+  padding: 12,
   fontSize: 16,
   color: '#333',
-  height: 50,
 },
-passwordWrapper: {
+passwordContainer: {
   flexDirection: 'row',
   alignItems: 'center',
   borderWidth: 1,
   borderColor: '#ddd',
-  borderRadius: 12,
+  borderRadius: 8,
   backgroundColor: 'white',
-  height: 50,
 },
 passwordInput: {
   flex: 1,
-  padding: 16,
+  padding: 12,
   fontSize: 16,
   color: '#333',
-  height: 48,
 },
 eyeButton: {
-  paddingHorizontal: 16,
-  height: 50,
-  justifyContent: 'center',
+  padding: 12,
 },
 eyeIcon: {
-  fontSize: 20,
-},
-passwordHint: {
-  fontSize: 12,
-  color: '#7f8c8d',
-  marginTop: 4,
-  marginLeft: 4,
+  fontSize: 16,
+  color: '#666',
 },
 authButton: {
   backgroundColor: '#3498db',
-  borderRadius: 12,
-  padding: 16,
+  borderRadius: 8,
+  padding: 15,
   alignItems: 'center',
-  marginTop: 20,
-  height: 50,
-  justifyContent: 'center',
+  marginTop: 10,
 },
 authButtonText: {
   color: 'white',
   fontSize: 16,
-  fontWeight: '700',
+  fontWeight: 'bold',
 },
 buttonDisabled: {
   backgroundColor: '#bdc3c7',
 },
 switchButton: {
-  marginTop: 20,
+  marginTop: 15,
   alignItems: 'center',
-  paddingVertical: 10,
 },
 switchText: {
   color: '#666',
-  fontSize: 16,
+  fontSize: 14,
   textAlign: 'center',
 },
 switchHighlight: {
@@ -1416,21 +1393,21 @@ switchHighlight: {
 },
 testCredentials: {
   backgroundColor: 'rgba(52, 152, 219, 0.1)',
-  borderRadius: 12,
-  padding: 16,
+  borderRadius: 8,
+  padding: 15,
   marginTop: 20,
 },
 testTitle: {
   fontSize: 14,
-  fontWeight: '700',
+  fontWeight: 'bold',
   color: '#3498db',
-  marginBottom: 12,
+  marginBottom: 10,
   textAlign: 'center',
 },
 testRow: {
   flexDirection: 'row',
   justifyContent: 'space-between',
-  marginBottom: 12,
+  marginBottom: 10,
 },
 testColumn: {
   flex: 1,
@@ -1438,7 +1415,7 @@ testColumn: {
 testLabel: {
   fontSize: 12,
   color: '#3498db',
-  marginBottom: 4,
+  marginBottom: 2,
 },
 testValue: {
   fontSize: 14,
@@ -1447,8 +1424,8 @@ testValue: {
 },
 testButton: {
   backgroundColor: 'rgba(52, 152, 219, 0.2)',
-  borderRadius: 8,
-  padding: 12,
+  borderRadius: 6,
+  padding: 10,
   alignItems: 'center',
 },
 testButtonText: {
@@ -1456,6 +1433,7 @@ testButtonText: {
   fontSize: 14,
   fontWeight: '600',
 },
+  
   // ===== HEADER STYLES =====
   header: {
     backgroundColor: 'white',
